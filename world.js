@@ -21,15 +21,15 @@ function terrainGeometry(seg, eroded) {
   g.rotateX(-Math.PI / 2);
   const pos = g.attributes.position;
   const colors = new Float32Array(pos.count * 3);
-  const cGrass = new THREE.Color('#3d6b2c');
-  const cGrass2 = new THREE.Color('#5f9440');
-  const cRock = new THREE.Color('#8a7558');
-  const cRockD = new THREE.Color('#4b4034');
-  const cSand = new THREE.Color('#b09a6d');
+  const cGrass = new THREE.Color('#4a3826');
+  const cGrass2 = new THREE.Color('#6b5433');
+  const cRock = new THREE.Color('#7a6446');
+  const cRockD = new THREE.Color('#3a2f21');
+  const cSand = new THREE.Color('#8f7a55');
   const tmp = new THREE.Color();
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  const cStrataA = new THREE.Color('#8a5b3f');
-  const cStrataB = new THREE.Color('#a8794f');
+  const cStrataA = new THREE.Color('#7a4b31');
+  const cStrataB = new THREE.Color('#96683f');
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
     let y = heightAt(x, z);
@@ -43,17 +43,17 @@ function terrainGeometry(seg, eroded) {
       const gully = Math.pow(nz.ridged(x * 0.0072 + 11.3, z * 0.0072 - 4.7, 3), 2.2);
       const fine = nz.fbm(x * 0.019, z * 0.019, 2) - 0.5;
       const band = Math.sin(y * 0.055 + nz.fbm(x * 0.0016, z * 0.0016, 2) * 7.5);
-      y += (gully - 0.42) * 96 * steep + fine * 9 * steep + band * 13 * steep;
+      y += (gully - 0.42) * 125 * steep + fine * 11 * steep + band * 15 * steep;
     }
     pos.setY(i, y);
     const tint = nz.fbm(x * 0.006, z * 0.006, 2);
     if (y < 6) tmp.copy(cSand);
-    else if (slope > 0.62) tmp.copy(cRockD).lerp(cRock, tint);
+    else if (slope > 0.42) tmp.copy(cRockD).lerp(cRock, tint);
     else tmp.copy(cGrass).lerp(cGrass2, tint);
-    if (eroded && slope > 0.30) {
+    if (eroded && slope > 0.18) {
       const strata = 0.5 + 0.5 * Math.sin(y * 0.05 + tint * 5.0);
       const rockCol = cStrataA.clone().lerp(cStrataB, strata);
-      tmp.lerp(rockCol, 0.35 + 0.5 * smooth(0.30, 0.75, slope));
+      tmp.lerp(rockCol, 0.45 + 0.5 * smooth(0.18, 0.70, slope));
     }
     colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
   }
@@ -123,7 +123,7 @@ export function createWorld(scene) {
   group.add(water);
 
   // ---------- trees ----------
-  const treeCount = 420;
+  const treeCount = 70;
   const treeGeo = new THREE.ConeGeometry(9, 26, 5, 1);
   treeGeo.translate(0, 13, 0);
   const trees = new THREE.InstancedMesh(
@@ -139,12 +139,12 @@ export function createWorld(scene) {
       const x = (rnd() - 0.5) * SIZE * 0.72;
       const z = (rnd() - 0.5) * SIZE * 0.72;
       const y = heightAt(x, z);
-      if (y < 30 || y > 520) continue;
+      if (y < 30 || y > 170) continue;
       const d = 40;
       const slope = Math.abs(heightAt(x + d, z) - heightAt(x - d, z)) / (2 * d);
       if (slope > 0.85) continue;
       p.set(x, y - 2, z);
-      s.setScalar(0.5 + rnd() * 0.55);
+      s.setScalar(0.35 + rnd() * 0.4);
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28);
       m.compose(p, q, s);
       trees.setMatrixAt(placed++, m);
@@ -156,10 +156,10 @@ export function createWorld(scene) {
 
   // ---------- clouds ----------
   const puff = puffTexture(128);
-  const cloudCount = 260;
+  const cloudCount = 170;
   const cloudGeo = new THREE.PlaneGeometry(1, 1);
   const cloudMat = new THREE.MeshBasicMaterial({
-    map: puff, transparent: true, opacity: 0.42, depthWrite: false,
+    map: puff, transparent: true, opacity: 0.0, depthWrite: false,
     color: 0xdfe7f0, fog: false, blending: THREE.NormalBlending,
   });
   const clouds = new THREE.InstancedMesh(cloudGeo, cloudMat, cloudCount);
@@ -167,7 +167,7 @@ export function createWorld(scene) {
   const cloudData = [];
   for (let i = 0; i < cloudCount; i++) {
     cloudData.push({
-      p: new THREE.Vector3((rnd() - 0.5) * SIZE * 0.85, 240 + rnd() * 620, (rnd() - 0.5) * SIZE * 0.85),
+      p: new THREE.Vector3((rnd() - 0.5) * SIZE * 0.85, 470 + rnd() * 460, (rnd() - 0.5) * SIZE * 0.85),
       s: 190 + rnd() * 460,
       a: rnd() * 6.28,
       v: 4 + rnd() * 10,
@@ -339,8 +339,9 @@ export function createWorld(scene) {
 
   world.setCloudLevel = (n) => {
     cloudLevel = n;
-    cloudMat.opacity = n ? 0.5 : 0.34;
-    clouds.count = n ? cloudCount : 150;
+    cloudMat.opacity = n ? 0.34 : 0.0;
+    clouds.visible = !!n;
+    clouds.count = n ? cloudCount : 0;
     for (const c of cloudData) {
       if (n && !c.big) { c.s *= 1.45; c.p.y = Math.min(760, c.p.y + 60); c.big = true; }
     }
