@@ -412,10 +412,10 @@ function updateFire(dt, t) {
   if (!st.firing) { fire.setJet(null, null, false); fire.update(dt); return; }
   d.mouth.getWorldPosition(mouthPos);
   const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(st.pitch, st.yaw, 0, 'YXZ'));
-  const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
+  const dir = new THREE.Vector3(0, -0.13, -1).normalize().applyQuaternion(q);
   const power = st.stepsDone >= 12 ? 1.9 : 0.62;
   fire.emitBreath(mouthPos, dir, dt, power);
-  fire.setJet(mouthPos, dir, true, st.stepsDone >= 12 ? 1.4 : 0.7);
+  fire.setJet(mouthPos, dir, true, st.stepsDone >= 12 ? 1.4 : 0.7, t);
   world.scareBirds(mouthPos, 340);
   burnTimer += dt;
   if (burnTimer > 0.12) {
