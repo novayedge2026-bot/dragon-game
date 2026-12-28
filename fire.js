@@ -36,14 +36,14 @@ export function createFireSystem(scene, camera) {
       void main(){
         vColor = aColor; vAlpha = aAlpha;
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        gl_PointSize = clamp(aSize * uScale / max(-mv.z, 1.0), 1.0, 260.0);
+        gl_PointSize = clamp(aSize * uScale / max(-mv.z, 1.0), 1.0, 420.0);
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
       uniform sampler2D map; varying vec3 vColor; varying float vAlpha;
       void main(){
         vec4 t = texture2D(map, gl_PointCoord);
-        gl_FragColor = vec4(vColor, 1.0) * t * vAlpha * 0.62;
+        gl_FragColor = vec4(vColor, 1.0) * t * vAlpha * 0.9;
       }`,
   });
 
@@ -66,12 +66,45 @@ export function createFireSystem(scene, camera) {
 
   const tmpV = new THREE.Vector3();
 
+  // ---------- solid flame jet (reads as fire from any angle) ----------
+  const jetGroup = new THREE.Group();
+  const jetOuter = new THREE.Mesh(
+    new THREE.ConeGeometry(5.4, 26, 14, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xff7a1e, transparent: true, opacity: 0.55,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })
+  );
+  const jetInner = new THREE.Mesh(
+    new THREE.ConeGeometry(2.7, 22, 14, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.8,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })
+  );
+  jetGroup.add(jetOuter, jetInner);
+  jetGroup.visible = false;
+  scene.add(jetGroup);
+  const jetUp = new THREE.Vector3(0, 1, 0);
+  const jetDirN = new THREE.Vector3();
+
+  function setJet(origin, dir, on, power = 1) {
+    jetGroup.visible = on;
+    if (!on) return;
+    jetDirN.copy(dir).normalize().negate();
+    jetGroup.quaternion.setFromUnitVectors(jetUp, jetDirN);
+    const len = 1 + power * 0.9;
+    jetGroup.position.copy(origin).addScaledVector(dir, 12 * len);
+    jetGroup.scale.set(0.75 + power * 0.25, len, 0.75 + power * 0.25);
+    const f = 0.85 + Math.random() * 0.3;
+    jetOuter.material.opacity = 0.5 * f;
+    jetInner.material.opacity = 0.75 * f;
+  }
+
+
   const api = {
     points,
     setScale(v) { mat.uniforms.uScale.value = v; },
     light: fireLight,
+    setJet,
     emitBreath(origin, dir, dt, power = 1) {
-      const n = Math.round(150 * dt * power);
+      const n = Math.round(190 * dt * power);
       for (let k = 0; k < n; k++) {
         tmpV.copy(dir).multiplyScalar(95 + Math.random() * 45);
         tmpV.x += (Math.random() - 0.5) * 11;
@@ -84,8 +117,8 @@ export function createFireSystem(scene, camera) {
           z: origin.z + (Math.random() - 0.5) * 4,
         };
         // yellow -> orange -> red
-        const r = 1.0, g = 0.85 - t * 0.5, b = 0.35 - t * 0.32;
-        spawn(p, tmpV, 0.22 + Math.random() * 0.3, r, g, b, 0.30 + Math.random() * 0.3, 1.9, 1.5);
+        const r = 1.0, g = 0.90 - t * 0.45, b = 0.48 - t * 0.40;
+        spawn(p, tmpV, 1.1 + Math.random() * 1.4, r, g, b, 0.45 + Math.random() * 0.4, 2.4, 1.0);
       }
       // smoke tail
       const ns = Math.round(9 * dt * power);
@@ -100,7 +133,7 @@ export function createFireSystem(scene, camera) {
         spawn(p, tmpV, 0.5 + Math.random() * 0.5, 0.30, 0.28, 0.27, 1.0 + Math.random() * 0.7, 2.6, 1.1);
       }
       fireLight.position.copy(origin);
-      fireLight.intensity = 1.15 * power;
+      fireLight.intensity = 2.2 * power;
     },
     explode(p, scale = 1) {
       for (let k = 0; k < 90; k++) {
