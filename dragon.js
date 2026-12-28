@@ -215,6 +215,16 @@ export function createDragon(opts = {}) {
     const geo = new THREE.ShapeGeometry(shape, 16);
     geo.scale(span, span, 1);
     geo.rotateX(Math.PI / 2); // lie flat: chord maps to +z
+    // sag the sail so it reads as leather, not a flat sheet
+    {
+      const gp = geo.attributes.position;
+      for (let i = 0; i < gp.count; i++) {
+        const px = gp.getX(i), pz = gp.getZ(i);
+        const out = Math.min(1, Math.hypot(px, pz) / (4.6 * span));
+        gp.setY(i, gp.getY(i) - Math.pow(out, 1.7) * 0.55 * span);
+      }
+      geo.computeVertexNormals();
+    }
     const mem = new THREE.Mesh(geo, membraneMat);
     mem.scale.x = side;
     g.add(mem);
@@ -230,12 +240,12 @@ export function createDragon(opts = {}) {
     const pF4 = new THREE.Vector3(F4.x, 0, F4.y).multiplyScalar(span);
     const bones = new THREE.Group();
     bones.scale.x = side;
-    bones.add(boneBetween(pS, pE, 0.10, 0.085, bMat));
-    bones.add(boneBetween(pE, pW, 0.085, 0.06, bMat));
-    bones.add(boneBetween(pW, pF1, 0.055, 0.022, bMat));
-    bones.add(boneBetween(pW, pF2, 0.045, 0.02, bMat));
-    bones.add(boneBetween(pW, pF3, 0.042, 0.018, bMat));
-    bones.add(boneBetween(pW, pF4, 0.038, 0.016, bMat));
+    bones.add(boneBetween(pS, pE, 0.075, 0.055, bMat));
+    bones.add(boneBetween(pE, pW, 0.055, 0.035, bMat));
+    bones.add(boneBetween(pW, pF1, 0.034, 0.012, bMat));
+    bones.add(boneBetween(pW, pF2, 0.030, 0.011, bMat));
+    bones.add(boneBetween(pW, pF3, 0.028, 0.010, bMat));
+    bones.add(boneBetween(pW, pF4, 0.026, 0.009, bMat));
     g.add(bones);
     g.userData.side = side;
     body.add(g);
