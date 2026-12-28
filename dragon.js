@@ -231,6 +231,7 @@ export function createDragon(opts = {}) {
 
     // bones
     const bMat = skinMat;
+    const sagAt = (px, pz) => Math.pow(Math.min(1, Math.hypot(px, pz) / (4.6 * span)), 1.7) * 0.55 * span;
     const pS = new THREE.Vector3(S.x, 0, S.y).multiplyScalar(span);
     const pE = new THREE.Vector3(E.x, 0.06, E.y).multiplyScalar(span);
     const pW = new THREE.Vector3(W.x, 0.02, W.y).multiplyScalar(span);
@@ -238,14 +239,16 @@ export function createDragon(opts = {}) {
     const pF2 = new THREE.Vector3(F2.x, 0, F2.y).multiplyScalar(span);
     const pF3 = new THREE.Vector3(F3.x, 0, F3.y).multiplyScalar(span);
     const pF4 = new THREE.Vector3(F4.x, 0, F4.y).multiplyScalar(span);
+    for (const p of [pE, pW, pF1, pF2, pF3, pF4]) p.y -= sagAt(p.x, p.z);
     const bones = new THREE.Group();
     bones.scale.x = side;
     bones.add(boneBetween(pS, pE, 0.075, 0.055, bMat));
     bones.add(boneBetween(pE, pW, 0.055, 0.035, bMat));
-    bones.add(boneBetween(pW, pF1, 0.034, 0.012, bMat));
-    bones.add(boneBetween(pW, pF2, 0.030, 0.011, bMat));
-    bones.add(boneBetween(pW, pF3, 0.028, 0.010, bMat));
-    bones.add(boneBetween(pW, pF4, 0.026, 0.009, bMat));
+    bones.add(boneBetween(pW, pW.clone().lerp(pF1, 0.86), 0.034, 0.012, bMat));
+    bones.add(boneBetween(pW, pW.clone().lerp(pF2, 0.86), 0.030, 0.011, bMat));
+    bones.add(boneBetween(pW, pW.clone().lerp(pF3, 0.86), 0.028, 0.010, bMat));
+    bones.add(boneBetween(pW, pW.clone().lerp(pF4, 0.86), 0.026, 0.009, bMat));
+    bones.visible = false;   // no wire-like finger bones poking past the membrane
     g.add(bones);
     g.userData.side = side;
     body.add(g);
