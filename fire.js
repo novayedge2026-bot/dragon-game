@@ -66,37 +66,46 @@ export function createFireSystem(scene, camera) {
 
   const tmpV = new THREE.Vector3();
 
-  // ---------- solid flame jet (reads as fire from any angle) ----------
+  // ---------- flame lance: layered cones, apex at the mouth, tapering forward ----------
   const jetGroup = new THREE.Group();
-  const jetOuter = new THREE.Mesh(
-    new THREE.ConeGeometry(5.4, 26, 14, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xff7a1e, transparent: true, opacity: 0.55,
-      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })
-  );
-  const jetInner = new THREE.Mesh(
-    new THREE.ConeGeometry(2.7, 22, 14, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.8,
-      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })
-  );
-  jetGroup.add(jetOuter, jetInner);
+  const flameLayers = [];
+  function flameCone(radius, len, color, opacity, blending) {
+    const geo = new THREE.ConeGeometry(radius, len, 18, 1, true);
+    geo.translate(0, -len / 2, 0);          // apex at local origin, base at -Y*len
+    const mat = new THREE.MeshBasicMaterial({
+      color, transparent: true, opacity, side: THREE.DoubleSide,
+      depthWrite: false, blending, fog: false,
+    });
+    const m = new THREE.Mesh(geo, mat);
+    m.userData = { baseOpacity: opacity, phase: Math.random() * 6.28 };
+    flameLayers.push(m);
+    jetGroup.add(m);
+    return m;
+  }
+  flameCone(7.4, 82, 0xff2a04, 0.40, THREE.NormalBlending);      // red outer
+  flameCone(4.6, 70, 0xff7a12, 0.52, THREE.NormalBlending);      // orange
+  flameCone(2.2, 54, 0xffcf3a, 0.72, THREE.AdditiveBlending);    // yellow core
   jetGroup.visible = false;
   scene.add(jetGroup);
-  const jetUp = new THREE.Vector3(0, 1, 0);
+
+  const jetDown = new THREE.Vector3(0, -1, 0);
   const jetDirN = new THREE.Vector3();
 
-  function setJet(origin, dir, on, power = 1) {
+  function setJet(origin, dir, on, power = 1, t = 0) {
     jetGroup.visible = on;
     if (!on) return;
-    jetDirN.copy(dir).normalize().negate();
-    jetGroup.quaternion.setFromUnitVectors(jetUp, jetDirN);
-    const len = 1 + power * 0.9;
-    jetGroup.position.copy(origin).addScaledVector(dir, 12 * len);
-    jetGroup.scale.set(0.75 + power * 0.25, len, 0.75 + power * 0.25);
-    const f = 0.85 + Math.random() * 0.3;
-    jetOuter.material.opacity = 0.5 * f;
-    jetInner.material.opacity = 0.75 * f;
+    jetDirN.copy(dir).normalize();
+    jetGroup.quaternion.setFromUnitVectors(jetDown, jetDirN);
+    jetGroup.position.copy(origin).addScaledVector(jetDirN, 1.4);
+    const len = 0.75 + power * 0.55;
+    for (const m of flameLayers) {
+      const ph = m.userData.phase;
+      const f = 0.86 + 0.14 * Math.sin(t * 22 + ph) + 0.06 * Math.sin(t * 41 + ph * 2);
+      m.scale.set(0.9 + 0.12 * Math.sin(t * 15 + ph), len * f, 0.9 + 0.12 * Math.cos(t * 17 + ph));
+      m.material.opacity = m.userData.baseOpacity * (0.8 + 0.2 * f);
+    }
+    jetGroup.rotation.z += Math.sin(t * 9) * 0.004;
   }
-
 
   const api = {
     points,
