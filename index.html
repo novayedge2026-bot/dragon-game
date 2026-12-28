@@ -8,10 +8,7 @@
 <title>التنين — فوق جبال عسير</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐉</text></svg>">
 <style>
-  :root{
-    --red:#e01a2b;
-    --ink:#0d0f14;
-  }
+  :root{ --red:#e01a2b; }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0b0d12;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,"Noto Kufi Arabic","Helvetica Neue",Arial,sans-serif;
@@ -19,191 +16,42 @@
   #app{position:fixed;inset:0}
   canvas{display:block;width:100%;height:100%}
 
-  /* ---------- caption card ---------- */
-  body.pre #hud, body.pre #controls, body.pre #stepsBtn, body.pre #muteBtn, body.pre #marker, body.pre #distLbl{opacity:0;pointer-events:none}
-  #caption{
-    position:fixed;top:calc(env(safe-area-inset-top,0px) + 58px);left:0;right:0;padding:0 18px;
-    text-align:center;pointer-events:none;opacity:0;transform:translateY(-10px);
-    transition:opacity .35s ease,transform .35s ease;z-index:20
-  }
-  #caption.show{opacity:1;transform:translateY(0)}
-  #capEn{
-    font-weight:800;font-size:clamp(18px,5.8vw,34px);padding:0 14px;letter-spacing:.5px;
-    text-shadow:0 2px 18px rgba(0,0,0,.75),0 1px 3px rgba(0,0,0,.9)
-  }
-  #capAr{
-    margin-top:2px;font-weight:700;font-size:clamp(15px,4.6vw,26px);padding:0 14px;
-    text-shadow:0 2px 14px rgba(0,0,0,.8),0 1px 3px rgba(0,0,0,.9)
-  }
-
-  /* ---------- HUD ---------- */
-  #hud{position:fixed;inset:0;pointer-events:none;z-index:15}
-  .pill{
-    position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);
-    border-radius:999px;padding:9px 18px;font-weight:800;
-    display:flex;align-items:center;gap:6px;white-space:nowrap;
-    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)
-  }
+  /* ---------- speed pill (bottom-left, like the video) ---------- */
   #speedPill{
-    left:18px;background:rgba(14,16,22,.55);border:1px solid rgba(255,255,255,.14);
-    font-size:clamp(15px,4.4vw,20px);font-variant-numeric:tabular-nums;
-    box-shadow:0 4px 18px rgba(0,0,0,.35)
+    position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);z-index:15;
+    display:flex;align-items:baseline;gap:5px;white-space:nowrap;
+    background:rgba(14,16,22,.5);border:1px solid rgba(255,255,255,.14);border-radius:999px;
+    padding:7px 15px;font-weight:800;font-size:clamp(14px,4.1vw,19px);
+    font-variant-numeric:tabular-nums;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    box-shadow:0 4px 18px rgba(0,0,0,.35);pointer-events:none
   }
   #speedVal{font-weight:900}
-  #speedUnit{opacity:.75;font-size:.8em;font-weight:600}
-  #stepPill{
-    right:18px;background:var(--red);font-size:clamp(16px,4.8vw,22px);
-    box-shadow:0 6px 22px rgba(224,26,43,.45)
-  }
+  #speedUnit{opacity:.72;font-size:.78em;font-weight:600}
 
-  /* ---------- buttons ---------- */
-  #controls{position:fixed;inset:0;z-index:16;pointer-events:none}
-  .roundBtn{
-    position:absolute;pointer-events:auto;border:none;border-radius:50%;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;
-    color:#fff;font-weight:800;font-family:inherit;cursor:pointer;
-    transition:transform .12s ease,background .2s ease;
-    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)
-  }
-  .roundBtn:active{transform:scale(.93)}
+  /* ---------- fire button (bottom-right) ---------- */
   #fireBtn{
-    right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);
-    width:88px;height:88px;font-size:30px;
-    background:radial-gradient(circle at 50% 35%,#ff8a3d,#e0231a 65%,#8c0f0c);
-    box-shadow:0 8px 28px rgba(224,35,26,.5),inset 0 2px 0 rgba(255,255,255,.25);
-    border:2px solid rgba(255,255,255,.25)
+    position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:16;
+    width:clamp(64px,19vw,88px);height:clamp(64px,19vw,88px);border-radius:50%;cursor:pointer;
+    border:2px solid rgba(255,255,255,.22);color:#fff;font-family:inherit;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 34%,#ff8a3d,#e0231a 64%,#8c0f0c);
+    box-shadow:0 8px 26px rgba(224,35,26,.45),inset 0 2px 0 rgba(255,255,255,.22);
+    transition:transform .12s ease,filter .2s ease
   }
-  #fireBtn span.lbl{font-size:12px;margin-top:-2px;opacity:.95}
-  #fireBtn.on{background:radial-gradient(circle at 50% 35%,#ffd166,#ff6a00 60%,#c40d0d)}
-  #boostBtn{
-    left:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);
-    width:64px;height:64px;font-size:24px;
-    background:rgba(20,24,34,.6);border:1px solid rgba(255,255,255,.18)
-  }
-  #boostBtn.on{background:rgba(90,170,255,.55);border-color:rgba(160,210,255,.8)}
-  #stepsBtn{
-    position:fixed;top:calc(env(safe-area-inset-top,0px) + 18px);right:18px;z-index:17;
-    pointer-events:auto;background:rgba(14,16,22,.55);border:1px solid rgba(255,255,255,.16);
-    color:#fff;border-radius:999px;padding:6px 11px;font-family:inherit;font-weight:700;
-    font-size:12px;cursor:pointer;backdrop-filter:blur(6px)
-  }
-  #muteBtn{
-    position:fixed;top:calc(env(safe-area-inset-top,0px) + 18px);left:18px;z-index:17;
-    pointer-events:auto;background:rgba(14,16,22,.55);border:1px solid rgba(255,255,255,.16);
-    color:#fff;border-radius:999px;width:34px;height:34px;font-size:12px;font-weight:700;cursor:pointer;
-    backdrop-filter:blur(6px)
-  }
-
-  /* ---------- steps panel ---------- */
-  #stepsPanel{
-    position:fixed;inset:0;z-index:30;background:rgba(8,10,16,.82);
-    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-    display:none;align-items:center;justify-content:center;padding:24px
-  }
-  #stepsPanel.show{display:flex}
-  #stepsPanel .inner{max-width:420px;width:100%}
-  #stepsPanel h2{margin:0 0 14px;font-size:19px;font-weight:800;text-align:center;opacity:.95}
-  #stepsList{list-style:none;margin:0;padding:0;display:grid;gap:7px}
-  #stepsList li{
-    display:flex;align-items:center;gap:12px;font-size:15px;
-    background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);
-    border-radius:12px;padding:9px 12px;opacity:.45;transition:opacity .3s,background .3s
-  }
-  #stepsList li.done{opacity:1;background:rgba(224,26,43,.14);border-color:rgba(224,26,43,.35)}
-  #stepsList li b{color:#ff8a8a;font-variant-numeric:tabular-nums;min-width:18px}
-  #stepsList li small{display:block;opacity:.6;font-size:12px;margin-top:1px}
-  #stepsClose{margin-top:16px;width:100%;padding:12px;border-radius:12px;border:none;
-    background:rgba(255,255,255,.12);color:#fff;font-family:inherit;font-weight:700;font-size:15px}
-
-  /* ---------- intro ---------- */
-  #intro{
-    position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;
-    align-items:center;justify-content:center;text-align:center;padding:78px 22px 36px;overflow-y:auto;
-    background:radial-gradient(ellipse at 50% 30%,rgba(24,32,54,.92),rgba(6,8,14,.97));
-    transition:opacity .6s ease
-  }
-  #intro.hide{opacity:0;pointer-events:none}
-  #intro .dragonEmoji{font-size:56px;filter:drop-shadow(0 6px 20px rgba(255,120,60,.45))}
-  #intro h1{
-    margin:14px 0 6px;font-size:clamp(24px,7.6vw,40px);font-weight:900;line-height:1.25;
-    background:linear-gradient(180deg,#fff,#ffd7a8);-webkit-background-clip:text;background-clip:text;color:transparent
-  }
-  #intro p{margin:6px 0 0;font-size:clamp(14px,4.2vw,18px);line-height:1.7;opacity:.85;max-width:420px}
-  #intro .words{margin-top:14px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:440px}
-  #intro .words span{font-size:11px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.08);
-    border:1px solid rgba(255,255,255,.1);opacity:.8;direction:ltr}
-  #startBtn{
-    margin-top:26px;padding:15px 46px;border-radius:999px;border:none;cursor:pointer;
-    font-family:inherit;font-weight:900;font-size:19px;color:#fff;
-    background:linear-gradient(180deg,#ff5a3c,#d31313);
-    box-shadow:0 10px 30px rgba(224,35,26,.45)
-  }
-  #startBtn:active{transform:scale(.97)}
-  #intro .hint{margin-top:14px;font-size:12px;opacity:.55;line-height:1.9}
-
-  #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:25;transition:opacity .18s ease}
-  #toast{
-    position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 170px);transform:translateX(-50%);
-    background:rgba(10,12,18,.8);border:1px solid rgba(255,255,255,.14);border-radius:12px;
-    padding:9px 16px;font-size:13px;font-weight:700;opacity:0;transition:opacity .4s;z-index:22;pointer-events:none;
-    white-space:nowrap
-  }
-  #toast.show{opacity:1}
-  #marker{
-    position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
-    z-index:14;pointer-events:none;opacity:0;transition:opacity .3s
-  }
-  #marker .ring{width:26px;height:26px;border:2px solid rgba(255,220,120,.85);border-radius:50%;
-    box-shadow:0 0 14px rgba(255,200,80,.8);animation:pulse 1.6s ease-in-out infinite}
-  @keyframes pulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.35);opacity:.35}}
-  #distLbl{position:fixed;left:50%;top:calc(50% + 26px);transform:translateX(-50%);z-index:14;
-    font-size:12px;font-weight:800;color:#ffe6a8;text-shadow:0 2px 8px rgba(0,0,0,.8);pointer-events:none;opacity:0}
-  #perf{position:fixed;bottom:2px;left:50%;transform:translateX(-50%);font-size:10px;opacity:.28;z-index:5;direction:ltr}
+  #fireBtn:active{transform:scale(.94)}
+  #fireBtn.on{filter:brightness(1.25) saturate(1.15)}
+  #fireBtn span{font-size:11px;font-weight:800;margin-top:-1px;opacity:.95}
 </style>
 </head>
-<body class="pre">
+<body>
 <div id="app"></div>
 
-<div id="caption"><div id="capEn">Hydraulic Erosion</div><div id="capAr">تنحت جبال عسير</div></div>
+<div id="speedPill"><span id="speedVal">0</span><span id="speedUnit">كم/س</span></div>
 
-<div id="hud">
-  <div class="pill" id="speedPill"><span id="speedVal">0</span><span id="speedUnit">كم/س</span></div>
-  <div class="pill" id="stepPill">الثاني عشر</div>
-</div>
-
-<div id="controls">
-  <button class="roundBtn" id="fireBtn"><svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M12 2c1.6 3.2.5 4.6-.6 6.1-1 1.4-2.2 3-1.3 5.1.5-1.5 1.5-2.2 2.4-3.2 1.4 2 3.2 3.4 3.2 6.1a5.7 5.7 0 1 1-11.4 0c0-3 1.5-5.4 3-7.4C9.3 6.3 11 4.6 12 2z" fill="rgba(255,255,255,.92)"/></svg><span class="lbl">نار</span></button>
-  <button class="roundBtn" id="boostBtn"><svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" fill="rgba(255,255,255,.92)"/></svg></button>
-</div>
-<button id="stepsBtn">الخطوات ١٢</button>
-<button id="muteBtn">صوت</button>
-
-<div id="marker"><div class="ring"></div></div>
-<div id="distLbl">٠ م</div>
-
-<div id="stepsPanel">
-  <div class="inner">
-    <h2>الكلمات الـ١٢ اللي تبني التنين</h2>
-    <ol id="stepsList"></ol>
-    <button id="stepsClose">رجوع للطيران</button>
-  </div>
-</div>
-
-<div id="intro">
-  <div class="dragonEmoji"><svg width="88" height="88" viewBox="0 0 64 64" fill="none"><path d="M8 34c0-8 6-14 14-14h6l10-8-2 9 12 4-9 6 2 12-8-6-3 11-6-8-9 5 3-9-10-2z" fill="#ff6b3d" opacity=".9"/><circle cx="24" cy="26" r="2.2" fill="#1a1a1a"/></svg></div>
-  <h1>طلبت تنين وعطاك ضب؟</h1>
-  <p>اكتب لها ١٢ كلمة، وآخرها النار.<br>كل كلمة ترفع المستوى شويّة… لحد ما يبقى تنين بجد.</p>
-  <div class="words" id="introWords"></div>
-  <button id="startBtn">يلا نطير</button>
-  <div class="hint">
-    على الموبايل: اسحب بإصبعك تلف وتطلع وتنزل · زر «نار» ينفخ · زر البرق سرعة<br>
-    على الكيبورد: الأسهم أو WASD · مسافة = نار · Shift = سرعة
-  </div>
-</div>
-
-<div id="flash"></div>
-<div id="toast"></div>
-<div id="perf"></div>
+<button id="fireBtn" aria-label="نار">
+  <svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M12 2c1.6 3.2.5 4.6-.6 6.1-1 1.4-2.2 3-1.3 5.1.5-1.5 1.5-2.2 2.4-3.2 1.4 2 3.2 3.4 3.2 6.1a5.7 5.7 0 1 1-11.4 0c0-3 1.5-5.4 3-7.4C9.3 6.3 11 4.6 12 2z" fill="rgba(255,255,255,.94)"/></svg>
+  <span>نار</span>
+</button>
 
 <script type="module" src="./game.js"></script>
 </body>
