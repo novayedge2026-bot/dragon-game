@@ -101,7 +101,7 @@ export function createFireSystem(scene, camera) {
     for (const m of flameLayers) {
       const ph = m.userData.phase;
       const f = 0.86 + 0.14 * Math.sin(t * 22 + ph) + 0.06 * Math.sin(t * 41 + ph * 2);
-      m.scale.set(0.9 + 0.12 * Math.sin(t * 15 + ph), len * f, 0.9 + 0.12 * Math.cos(t * 17 + ph));
+      m.scale.set((0.9 + 0.12 * Math.sin(t * 15 + ph)) * 0.30, len * f * 2.1, (0.9 + 0.12 * Math.cos(t * 17 + ph)) * 0.30);
       m.material.opacity = m.userData.baseOpacity * (0.8 + 0.2 * f);
     }
     jetGroup.rotation.z += Math.sin(t * 9) * 0.004;
@@ -113,12 +113,12 @@ export function createFireSystem(scene, camera) {
     light: fireLight,
     setJet,
     emitBreath(origin, dir, dt, power = 1) {
-      const n = Math.round(130 * dt * power);
+      const n = Math.round(95 * dt * power);
       for (let k = 0; k < n; k++) {
         tmpV.copy(dir).multiplyScalar(95 + Math.random() * 45);
-        tmpV.x += (Math.random() - 0.5) * 6;
-        tmpV.y += (Math.random() - 0.5) * 6;
-        tmpV.z += (Math.random() - 0.5) * 6;
+        tmpV.x += (Math.random() - 0.5) * 4.5;
+        tmpV.y += (Math.random() - 0.5) * 4.5;
+        tmpV.z += (Math.random() - 0.5) * 4.5;
         const t = Math.random();
         const p = {
           x: origin.x + (Math.random() - 0.5) * 4,
