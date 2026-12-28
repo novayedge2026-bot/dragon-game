@@ -22,7 +22,7 @@
   /* ---------- caption card ---------- */
   body.pre #hud, body.pre #controls, body.pre #stepsBtn, body.pre #muteBtn, body.pre #marker, body.pre #distLbl{opacity:0;pointer-events:none}
   #caption{
-    position:fixed;top:calc(env(safe-area-inset-top,0px) + 26px);left:0;right:0;
+    position:fixed;top:calc(env(safe-area-inset-top,0px) + 58px);left:0;right:0;padding:0 18px;
     text-align:center;pointer-events:none;opacity:0;transform:translateY(-10px);
     transition:opacity .35s ease,transform .35s ease;z-index:20
   }
@@ -84,13 +84,13 @@
   #stepsBtn{
     position:fixed;top:calc(env(safe-area-inset-top,0px) + 18px);right:18px;z-index:17;
     pointer-events:auto;background:rgba(14,16,22,.55);border:1px solid rgba(255,255,255,.16);
-    color:#fff;border-radius:999px;padding:8px 14px;font-family:inherit;font-weight:700;
-    font-size:13px;cursor:pointer;backdrop-filter:blur(6px)
+    color:#fff;border-radius:999px;padding:6px 11px;font-family:inherit;font-weight:700;
+    font-size:12px;cursor:pointer;backdrop-filter:blur(6px)
   }
   #muteBtn{
     position:fixed;top:calc(env(safe-area-inset-top,0px) + 18px);left:18px;z-index:17;
     pointer-events:auto;background:rgba(14,16,22,.55);border:1px solid rgba(255,255,255,.16);
-    color:#fff;border-radius:999px;width:38px;height:38px;font-size:16px;cursor:pointer;
+    color:#fff;border-radius:999px;width:34px;height:34px;font-size:12px;font-weight:700;cursor:pointer;
     backdrop-filter:blur(6px)
   }
 
@@ -118,7 +118,7 @@
   /* ---------- intro ---------- */
   #intro{
     position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;
-    align-items:center;justify-content:center;text-align:center;padding:28px;
+    align-items:center;justify-content:center;text-align:center;padding:78px 22px 36px;overflow-y:auto;
     background:radial-gradient(ellipse at 50% 30%,rgba(24,32,54,.92),rgba(6,8,14,.97));
     transition:opacity .6s ease
   }
@@ -161,7 +161,7 @@
   #perf{position:fixed;bottom:2px;left:50%;transform:translateX(-50%);font-size:10px;opacity:.28;z-index:5;direction:ltr}
 </style>
 </head>
-<body>
+<body class="pre">
 <div id="app"></div>
 
 <div id="caption"><div id="capEn">Hydraulic Erosion</div><div id="capAr">تنحت جبال عسير</div></div>
@@ -196,7 +196,7 @@
   <div class="words" id="introWords"></div>
   <button id="startBtn">يلا نطير</button>
   <div class="hint">
-    على الموبايل: اسحب بإصبعك تلف وتطلع وتنزل · زر 🔥 ينفخ نار · زر ⚡ سرعة<br>
+    على الموبايل: اسحب بإصبعك تلف وتطلع وتنزل · زر «نار» ينفخ · زر البرق سرعة<br>
     على الكيبورد: الأسهم أو WASD · مسافة = نار · Shift = سرعة
   </div>
 </div>
