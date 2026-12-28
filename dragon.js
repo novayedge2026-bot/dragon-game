@@ -67,7 +67,7 @@ export function createDragon(opts = {}) {
     metalness: 0.06,
   });
   const bellyMat = new THREE.MeshStandardMaterial({
-    color: dragon ? 0xc7d98a : 0xe0c892, roughness: 0.7,
+    color: dragon ? 0xb7c96f : 0xcfa268, roughness: 0.7,
   });
   const hornMat = new THREE.MeshStandardMaterial({ color: dragon ? 0x2b2a26 : 0xb08a52, roughness: 0.45 });
   const membraneMat = new THREE.MeshStandardMaterial({
@@ -85,20 +85,21 @@ export function createDragon(opts = {}) {
 
   // ---------- spine (head toward -Z) ----------
   const neck = opts.neck !== undefined ? opts.neck : (dragon ? 1.0 : 0.55);
+  const zk = dragon ? 1.16 : 1.0;
   const spinePts = [
     new THREE.Vector3(0, 0.10, 2.15),          // tail base
     new THREE.Vector3(0, 0.16, 1.30),
     new THREE.Vector3(0, 0.22, 0.45),          // hips
-    new THREE.Vector3(0, 0.26, -0.25),         // chest
-    new THREE.Vector3(0, 0.30 * neck + 0.18, -1.15),
-    new THREE.Vector3(0, 0.55 * neck + 0.22, -1.95),
-    new THREE.Vector3(0, 0.68 * neck + 0.24, -2.55), // neck top
-    new THREE.Vector3(0, 0.70 * neck + 0.26, -2.90), // head base
+    new THREE.Vector3(0, 0.28, -0.30),         // chest
+    new THREE.Vector3(0, 0.34 * neck + 0.26, -1.12 * zk),
+    new THREE.Vector3(0, 0.86 * neck + 0.20, -1.92 * zk),
+    new THREE.Vector3(0, 1.18 * neck + 0.20, -2.55 * zk), // neck top
+    new THREE.Vector3(0, 1.30 * neck + 0.22, -3.02 * zk), // head base
   ];
   const spineCurve = new THREE.CatmullRomCurve3(spinePts, false, 'catmullrom', 0.4);
   const bodyRadius = (t) => {
     // t: 0 tail -> 1 head
-    const prof = [0.20, 0.44, 0.66, 0.72, 0.56, 0.40, 0.33, 0.30];
+    const prof = [0.20, 0.44, 0.66, 0.72, 0.58, 0.42, 0.30, 0.25];
     const f = t * (prof.length - 1);
     const i = Math.floor(f), k = f - i;
     const a = prof[Math.min(i, prof.length - 1)];
@@ -109,7 +110,7 @@ export function createDragon(opts = {}) {
   body.add(bodyMesh);
 
   // belly: only the underside arc, slightly proud of the body
-  const bellyGeo = tubeFromCurve(spineCurve, (t) => bodyRadius(t) * 1.03, 52, 10, Math.PI * 0.58, Math.PI * 1.42);
+  const bellyGeo = tubeFromCurve(spineCurve, (t) => bodyRadius(t) * 1.03, 52, 10, Math.PI * 0.68, Math.PI * 1.32);
   const belly = new THREE.Mesh(bellyGeo, bellyMat);
   body.add(belly);
 
@@ -119,20 +120,20 @@ export function createDragon(opts = {}) {
   head.position.copy(headBase);
   body.add(head);
 
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(dragon ? 0.46 : 0.40, 16, 12), skinMat);
-  skull.scale.set(1.0, 0.9, 1.35);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(dragon ? 0.52 : 0.42, 16, 12), skinMat);
+  skull.scale.set(1.0, 0.92, 1.5);
   head.add(skull);
 
-  const snout = new THREE.Mesh(new THREE.CylinderGeometry(dragon ? 0.15 : 0.17, 0.30, dragon ? 0.85 : 0.66, 10), skinMat);
+  const snout = new THREE.Mesh(new THREE.CylinderGeometry(dragon ? 0.14 : 0.17, 0.30, dragon ? 1.15 : 0.66, 10), skinMat);
   snout.rotation.x = -Math.PI / 2;
-  snout.position.set(0, -0.02, -0.58);
+  snout.position.set(0, -0.04, -0.78);
   head.add(snout);
 
   const jaw = new THREE.Group();
   jaw.position.set(0, -0.12, -0.18);
   head.add(jaw);
-  const jawMesh = new THREE.Mesh(new THREE.BoxGeometry(dragon ? 0.3 : 0.26, 0.12, dragon ? 0.85 : 0.62), bellyMat);
-  jawMesh.position.set(0, -0.02, -0.38);
+  const jawMesh = new THREE.Mesh(new THREE.BoxGeometry(dragon ? 0.28 : 0.26, 0.11, dragon ? 1.05 : 0.62), bellyMat);
+  jawMesh.position.set(0, -0.03, -0.50);
   jaw.add(jawMesh);
 
   // teeth
@@ -145,20 +146,20 @@ export function createDragon(opts = {}) {
 
   if (horns) {
     for (const s of [-1, 1]) {
-      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.75, 6), hornMat);
-      horn.position.set(0.17 * s, 0.22, 0.22);
-      horn.rotation.set(0.85, 0, 0.25 * s);
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.15, 1.7, 6), hornMat);
+      horn.position.set(0.20 * s, 0.26, 0.30);
+      horn.rotation.set(1.05, 0, 0.30 * s);
       head.add(horn);
-      const horn2 = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.4, 6), hornMat);
+      const horn2 = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.55, 6), hornMat);
       horn2.position.set(0.26 * s, 0.02, 0.12);
       horn2.rotation.set(1.0, 0, 0.55 * s);
       head.add(horn2);
     }
-    // neck spikes
-    for (let i = 0; i < 7; i++) {
-      const t = 0.55 + i * 0.06;
+    // dorsal spikes
+    for (let i = 0; i < 13; i++) {
+      const t = 0.3 + i * 0.045;
       const p = spineCurve.getPointAt(t);
-      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.26 - i * 0.015, 4), hornMat);
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.30 - i * 0.012, 4), hornMat);
       sp.position.copy(p).add(new THREE.Vector3(0, bodyRadius(t) * 0.92, 0));
       sp.rotation.x = -0.5;
       body.add(sp);
@@ -183,7 +184,7 @@ export function createDragon(opts = {}) {
 
   // mouth fire origin
   const mouth = new THREE.Object3D();
-  mouth.position.set(0, -0.06, -0.95);
+  mouth.position.set(0, -0.08, -1.15);
   head.add(mouth);
 
   // ---------- wings ----------
@@ -329,7 +330,7 @@ export function createDragon(opts = {}) {
     }
     // neck / head sway
     head.rotation.y = Math.sin(t * 1.3) * 0.07;
-    head.rotation.x = Math.sin(t * 1.7) * 0.04 + (state.firing ? -0.08 : 0);
+    head.rotation.x = 0.17 + Math.sin(t * 1.7) * 0.04 + (state.firing ? -0.10 : 0);
     // jaw
     state.jawOpen = lerp(state.jawOpen, state.firing ? 1 : 0, 1 - Math.exp(-14 * dt));
     jaw.rotation.x = state.jawOpen * 0.55;
