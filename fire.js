@@ -113,12 +113,12 @@ export function createFireSystem(scene, camera) {
     light: fireLight,
     setJet,
     emitBreath(origin, dir, dt, power = 1) {
-      const n = Math.round(190 * dt * power);
+      const n = Math.round(130 * dt * power);
       for (let k = 0; k < n; k++) {
         tmpV.copy(dir).multiplyScalar(95 + Math.random() * 45);
-        tmpV.x += (Math.random() - 0.5) * 11;
-        tmpV.y += (Math.random() - 0.5) * 11;
-        tmpV.z += (Math.random() - 0.5) * 11;
+        tmpV.x += (Math.random() - 0.5) * 6;
+        tmpV.y += (Math.random() - 0.5) * 6;
+        tmpV.z += (Math.random() - 0.5) * 6;
         const t = Math.random();
         const p = {
           x: origin.x + (Math.random() - 0.5) * 4,
