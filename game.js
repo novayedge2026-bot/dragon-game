@@ -5,6 +5,10 @@ import { createDragon } from './dragon.js';
 import { createFireSystem, createSpeedLines } from './fire.js';
 import { createAudio } from './audio.js';
 import { wordSprite, clamp, lerp, damp } from './util.js';
+import { EffectComposer } from './jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from './jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from './jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from './jsm/postprocessing/OutputPass.js';
 
 const STEPS = [
   { en: 'Hydraulic Erosion', ar: 'تنحت جبال عسير' },
@@ -29,13 +33,19 @@ renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.06;
+renderer.toneMappingExposure = 1.0;
 app.appendChild(renderer.domElement);
 const canvas = renderer.domElement;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 1.2, 12000);
 scene.add(camera);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.22, 0.45, 1.05);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
 
 const world = createWorld(scene);
 const fire = createFireSystem(scene, camera);
@@ -44,8 +54,8 @@ const audio = createAudio();
 
 // ---------- dragon ----------
 const LOOKS = [
-  { neck: 0.5, horns: false, scales: false, tint: 0xc9a05a, redWings: false, spanK: 0.95, dragon: false, scale: 1.0 },
-  { neck: 0.88, horns: true, scales: false, tint: 0xcaa35e, redWings: false, spanK: 0.88, dragon: false, scale: 1.04 },
+  { neck: 0.5, horns: false, scales: false, tint: 0xb0864a, redWings: false, spanK: 0.95, dragon: false, scale: 1.0 },
+  { neck: 0.88, horns: true, scales: false, tint: 0xbe9455, redWings: false, spanK: 0.88, dragon: false, scale: 1.04 },
   { neck: 0.92, horns: true, scales: true, tint: 0xffffff, redWings: false, spanK: 0.93, dragon: true, scale: 1.06 },
   { neck: 1.0, horns: true, scales: true, tint: 0xffffff, redWings: true, spanK: 1.0, dragon: true, scale: 1.1 },
 ];
@@ -264,6 +274,7 @@ const params = new URLSearchParams(location.search);
     st.running = false;
     st.inspect = true;
   }
+  if (params.get('fire') && !params.get('auto')) setTimeout(() => setFire(true), 800);
   if (params.get('auto')) {
     begin();
     if (params.get('fire')) setTimeout(() => setFire(true), 1200);
@@ -331,13 +342,13 @@ function updateFlight(dt, t) {
 
 function updateCamera(dt) {
   const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(st.pitch, st.yaw, 0, 'YXZ'));
-  camOffset.set(0, 4.6, 15.5).applyQuaternion(q);
+  camOffset.set(3.0, 5.8, 16.0).applyQuaternion(q);
   const desired = st.pos.clone().add(camOffset);
   const ground = heightAt(desired.x, desired.z) + 14;
   if (desired.y < ground) desired.y = ground;
   camera.position.lerp(desired, 1 - Math.exp(-7 * dt));
   fwdV.set(0, 0, -1).applyQuaternion(q);
-  lookTarget.copy(st.pos).addScaledVector(fwdV, 16).add(new THREE.Vector3(0, 2.4, 0));
+  lookTarget.copy(st.pos).addScaledVector(fwdV, 12).add(new THREE.Vector3(0, 1.8, 0));
   const roll = clamp(-st.turnRate * 0.35, -0.35, 0.35);
   upVec.set(Math.sin(roll), Math.cos(roll), 0).applyQuaternion(q);
   camera.up.copy(upVec);
@@ -398,12 +409,13 @@ function collect() {
 
 function updateFire(dt, t) {
   const d = dragonObjBox.obj;
-  if (!st.firing) { fire.update(dt); return; }
+  if (!st.firing) { fire.setJet(null, null, false); fire.update(dt); return; }
   d.mouth.getWorldPosition(mouthPos);
   const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(st.pitch, st.yaw, 0, 'YXZ'));
   const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
   const power = st.stepsDone >= 12 ? 1.9 : 0.62;
   fire.emitBreath(mouthPos, dir, dt, power);
+  fire.setJet(mouthPos, dir, true, st.stepsDone >= 12 ? 1.4 : 0.7);
   world.scareBirds(mouthPos, 340);
   burnTimer += dt;
   if (burnTimer > 0.12) {
@@ -437,12 +449,13 @@ function animate() {
     updateCamera(dt);
   } else {
     // idle: slow orbit around the dabb so the intro looks alive
-    const r = st.inspect ? 13 : 26;
-    camera.position.set(st.pos.x + Math.sin(t * 0.25) * r, st.pos.y + (st.inspect ? 2.5 : 6) + Math.sin(t * 0.4) * 1.2, st.pos.z + Math.cos(t * 0.25) * r);
+    const r = st.inspect ? 17 : 26;
+    camera.position.set(st.pos.x + Math.sin(t * 0.25) * r, st.pos.y + (st.inspect ? 4.0 : 6) + Math.sin(t * 0.4) * 1.2, st.pos.z + Math.cos(t * 0.25) * r);
     camera.lookAt(st.pos.x, st.pos.y + 1.2, st.pos.z);
     dragonObjBox.obj.root.position.copy(st.pos);
     dragonObjBox.obj.root.quaternion.setFromEuler(new THREE.Euler(0, Math.PI * 0.15, 0, 'YXZ'));
     dragonObjBox.obj.update(dt, t, 0, 0);
+    if (st.firing) updateFire(dt, t);
     st.pos.set(0, 300, 1900);
   }
   world.setCameraQuat(camera.quaternion);
@@ -451,13 +464,15 @@ function animate() {
   if (capTimer > 0) { capTimer -= dt; if (capTimer <= 0) capEl.classList.remove('show'); }
   speedVal.textContent = Math.round(st.speed * 3.6);
   fire.setScale(renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360)));
-  renderer.render(scene, camera);
+  composer.render(dt);
 }
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  bloomPass.setSize(window.innerWidth, window.innerHeight);
 });
 
 camera.position.set(0, 306, 1926);
