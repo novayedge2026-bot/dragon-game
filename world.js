@@ -34,7 +34,7 @@ function terrainGeometry(seg, eroded) {
       // gullies + rock banding so the cliffs look carved by water
       const g1 = nz.ridged(x * 0.0042, z * 0.0042, 3) - 0.5;
       const band = Math.sin(y * 0.09 + nz.fbm(x * 0.002, z * 0.002, 2) * 6) * 0.5 + 0.5;
-      y += g1 * 26 + (band - 0.5) * 7;
+      y += g1 * 38 + (band - 0.5) * 11;
     }
     pos.setY(i, y);
     // slope estimate
@@ -46,7 +46,7 @@ function terrainGeometry(seg, eroded) {
     if (y < 6) tmp.copy(cSand);
     else if (slope > 0.62) tmp.copy(cRockD).lerp(cRock, tint);
     else tmp.copy(cGrass).lerp(cGrass2, tint);
-    if (eroded && slope > 0.5) tmp.lerp(cRock, 0.35 + tint * 0.3);
+    if (eroded && slope > 0.42) tmp.lerp(cRock, 0.45 + tint * 0.35);
     colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -327,9 +327,11 @@ export function createWorld(scene) {
 
   world.setCloudLevel = (n) => {
     cloudLevel = n;
-    clouds.count = Math.min(cloudCount, 150 + n * 60);
-    cloudMat.opacity = 0.34 + n * 0.14;
-    clouds.count = Math.min(cloudCount, 170 + n * 45);
+    cloudMat.opacity = n ? 0.78 : 0.42;
+    clouds.count = n ? cloudCount : 150;
+    for (const c of cloudData) {
+      if (n && !c.big) { c.s *= 1.45; c.p.y = Math.min(760, c.p.y + 60); c.big = true; }
+    }
   };
 
   world.setAerial = (t) => {
