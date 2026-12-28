@@ -27,26 +27,34 @@ function terrainGeometry(seg, eroded) {
   const cRockD = new THREE.Color('#4b4034');
   const cSand = new THREE.Color('#b09a6d');
   const tmp = new THREE.Color();
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const cStrataA = new THREE.Color('#8a5b3f');
+  const cStrataB = new THREE.Color('#a8794f');
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
     let y = heightAt(x, z);
-    if (eroded) {
-      // gullies + rock banding so the cliffs look carved by water
-      const g1 = nz.ridged(x * 0.0042, z * 0.0042, 3) - 0.5;
-      const band = Math.sin(y * 0.09 + nz.fbm(x * 0.002, z * 0.002, 2) * 6) * 0.5 + 0.5;
-      y += g1 * 38 + (band - 0.5) * 11;
-    }
-    pos.setY(i, y);
-    // slope estimate
     const d = 34;
     const hx = heightAt(x + d, z) - heightAt(x - d, z);
     const hz = heightAt(x, z + d) - heightAt(x, z - d);
     const slope = Math.min(1, Math.sqrt(hx * hx + hz * hz) / (d * 2.1));
+    if (eroded) {
+      // water-carved gullies: vertical grooves that bite hardest on steep faces
+      const steep = smooth(0.22, 0.62, slope);
+      const gully = Math.pow(nz.ridged(x * 0.0072 + 11.3, z * 0.0072 - 4.7, 3), 2.2);
+      const fine = nz.fbm(x * 0.019, z * 0.019, 2) - 0.5;
+      const band = Math.sin(y * 0.055 + nz.fbm(x * 0.0016, z * 0.0016, 2) * 7.5);
+      y += (gully - 0.42) * 96 * steep + fine * 9 * steep + band * 13 * steep;
+    }
+    pos.setY(i, y);
     const tint = nz.fbm(x * 0.006, z * 0.006, 2);
     if (y < 6) tmp.copy(cSand);
     else if (slope > 0.62) tmp.copy(cRockD).lerp(cRock, tint);
     else tmp.copy(cGrass).lerp(cGrass2, tint);
-    if (eroded && slope > 0.42) tmp.lerp(cRock, 0.45 + tint * 0.35);
+    if (eroded && slope > 0.30) {
+      const strata = 0.5 + 0.5 * Math.sin(y * 0.05 + tint * 5.0);
+      const rockCol = cStrataA.clone().lerp(cStrataB, strata);
+      tmp.lerp(rockCol, 0.35 + 0.5 * smooth(0.30, 0.75, slope));
+    }
     colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -62,7 +70,7 @@ export function createWorld(scene) {
   // ---------- sky ----------
   const skyUniforms = {
     top: { value: new THREE.Color('#3f74c4') },
-    bottom: { value: new THREE.Color('#a8c8e6') },
+    bottom: { value: new THREE.Color('#8fb2d6') },
     sunColor: { value: new THREE.Color('#fff6d8') },
     sunDir: { value: new THREE.Vector3(-0.35, 0.42, -0.84).normalize() },
     sunPower: { value: 1.0 },
@@ -115,12 +123,12 @@ export function createWorld(scene) {
   group.add(water);
 
   // ---------- trees ----------
-  const treeCount = 1400;
+  const treeCount = 420;
   const treeGeo = new THREE.ConeGeometry(9, 26, 5, 1);
   treeGeo.translate(0, 13, 0);
   const trees = new THREE.InstancedMesh(
     treeGeo,
-    new THREE.MeshStandardMaterial({ color: 0x417a30, roughness: 1, flatShading: true }),
+    new THREE.MeshStandardMaterial({ color: 0x3d6330, roughness: 1, flatShading: true }),
     treeCount
   );
   trees.instanceMatrix.setUsage(THREE.StaticDrawUsage);
@@ -136,7 +144,7 @@ export function createWorld(scene) {
       const slope = Math.abs(heightAt(x + d, z) - heightAt(x - d, z)) / (2 * d);
       if (slope > 0.85) continue;
       p.set(x, y - 2, z);
-      s.setScalar(0.6 + rnd() * 0.9);
+      s.setScalar(0.5 + rnd() * 0.55);
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28);
       m.compose(p, q, s);
       trees.setMatrixAt(placed++, m);
@@ -245,9 +253,12 @@ export function createWorld(scene) {
   {
     const wallMat = new THREE.MeshStandardMaterial({ color: 0xa3937a, roughness: 0.95 });
     const roofMat = new THREE.MeshStandardMaterial({ color: 0x6b4a33, roughness: 0.95 });
-    for (let i = 0; i < 70; i++) {
-      const x = (rnd() - 0.5) * 3400;
-      const z = (rnd() - 0.5) * 3400;
+    const VX = -180, VZ = -760, VR = 340;
+    for (let i = 0; i < 90; i++) {
+      const ang = rnd() * Math.PI * 2;
+      const rr = Math.sqrt(rnd()) * VR;
+      const x = VX + Math.cos(ang) * rr;
+      const z = VZ + Math.sin(ang) * rr;
       const y = heightAt(x, z);
       if (y < 40 || y > 430) continue;
       const d = 30;
@@ -282,7 +293,7 @@ export function createWorld(scene) {
   }
   const birds = new THREE.InstancedMesh(
     birdGeo,
-    new THREE.MeshBasicMaterial({ color: 0xf4f4f4, side: THREE.DoubleSide }),
+    new THREE.MeshBasicMaterial({ color: 0x2a2e33, side: THREE.DoubleSide }),
     BIRD_COUNT
   );
   birds.frustumCulled = false;
@@ -309,10 +320,11 @@ export function createWorld(scene) {
   world.sky = sky;
   world.heightAt = heightAt;
   world.burnables = burnables;
+  world.villageCenter = new THREE.Vector3(-180, heightAt(-180, -760) + 40, -760);
 
   world.applyErosion = () => {
     const old = terrainMesh;
-    terrainSeg = 200;
+    terrainSeg = 240;
     terrainMesh = new THREE.Mesh(
       terrainGeometry(terrainSeg, true),
       new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.02 })
