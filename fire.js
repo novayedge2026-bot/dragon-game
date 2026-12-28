@@ -66,25 +66,99 @@ export function createFireSystem(scene, camera) {
 
   const tmpV = new THREE.Vector3();
 
-  // ---------- flame lance: layered cones, apex at the mouth, tapering forward ----------
+  // ---------- flame: procedural shader cone (noise-eroded, additive) ----------
   const jetGroup = new THREE.Group();
-  const flameLayers = [];
-  function flameCone(radius, len, color, opacity, blending) {
-    const geo = new THREE.ConeGeometry(radius, len, 18, 1, true);
-    geo.translate(0, -len / 2, 0);          // apex at local origin, base at -Y*len
-    const mat = new THREE.MeshBasicMaterial({
-      color, transparent: true, opacity, side: THREE.DoubleSide,
-      depthWrite: false, blending, fog: false,
+  const flameMeshes = [];
+  const jetGeo = new THREE.CylinderGeometry(1, 1, 1, 26, 26, true);
+  jetGeo.translate(0, -0.5, 0);            // along = 0 at the mouth, 1 at the tip
+
+  const flameVert = `
+    uniform float uTime; uniform float uPhase; uniform float uLen; uniform float uRad;
+    uniform vec3 uDown;
+    varying float vAlong; varying float vU; varying float vN; varying float vBot;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float vnoise(vec2 p){
+      vec2 i = floor(p); vec2 f = fract(p);
+      vec2 u = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+                 mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+    }
+    float fbm(vec2 p){
+      float v = 0.0, a = 0.5;
+      for (int i = 0; i < 4; i++) { v += a * vnoise(p); p *= 2.03; a *= 0.5; }
+      return v;
+    }
+    void main(){
+      float along = 1.0 - uv.y;                 // 0 at the mouth, 1 at the tip
+      vAlong = along; vU = uv.x;
+      float grow = smoothstep(0.0, 0.28, along);
+      float tip  = 1.0 - smoothstep(0.35, 1.0, along);
+      float prof = (0.22 + 0.78 * grow) * tip;
+      float n  = fbm(vec2(uv.x * 4.0 + uPhase, along * 7.0 - uTime * 9.0));
+      float n2 = fbm(vec2(uv.x * 10.0 - uPhase, along * 15.0 - uTime * 16.0));
+      float n3 = fbm(vec2(uv.x * 15.0 + uPhase * 1.7, along * 19.0 - uTime * 21.0));
+      vN = n * 0.52 + n2 * 0.30 + n3 * 0.18;
+      float erode = smoothstep(0.33, 0.70, vN);
+      float r = prof * (0.40 + 1.10 * erode) * uRad;
+      vec3 p = vec3(position.x, position.y, position.z);
+      vec2 dir = normalize(p.xz + vec2(0.0001));
+      // where this ring point sits relative to world-down, for the dark red underside
+      vec3 radial = vec3(dir.x, 0.0, dir.y);
+      vBot = dot(normalize(radial), uDown);
+      p.xz = dir * r;
+      p.y -= along * along * uLen * 0.14;
+      p.y *= uLen;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+    }`;
+
+  const flameFrag = `
+    uniform float uIntensity; uniform float uHot;
+    varying float vAlong; varying float vU; varying float vN; varying float vBot;
+    void main(){
+      float along = vAlong;
+      float erode = smoothstep(0.32, 0.70, vN);
+      float lenFade = 1.0 - smoothstep(0.45, 1.0, along);
+      // edges and tip burn away so the mountains show through
+      float a = erode * erode * lenFade * smoothstep(0.0, 0.06, along);
+      a = clamp(a, 0.0, 1.0) * uIntensity;
+      if (a < 0.012) discard;
+      vec3 burnt = vec3(0.30, 0.015, 0.00);
+      vec3 deep  = vec3(0.72, 0.06, 0.00);
+      vec3 orange= vec3(1.00, 0.30, 0.01);
+      vec3 hotc  = vec3(1.00, 0.78, 0.30);
+      // orange body cooling to dark red along the length and on the underside
+      vec3 c = mix(orange, deep, smoothstep(0.05, 0.85, along));
+      c = mix(c, burnt, smoothstep(0.15, 0.95, vBot) * 0.85);
+      // white-yellow core only right at the mouth
+      float core = smoothstep(0.72, 0.95, vN) * (1.0 - smoothstep(0.02, 0.22, along)) * uHot;
+      c = mix(c, hotc, clamp(core, 0.0, 1.0));
+      gl_FragColor = vec4(c, a);
+    }`;
+
+  function flameLayer(rad, len, intensity, phase, order, blend) {
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 }, uPhase: { value: phase }, uLen: { value: len },
+        uRad: { value: rad }, uIntensity: { value: intensity }, uHot: { value: 0.0 },
+        uDown: { value: new THREE.Vector3(0, -1, 0) },
+      },
+      vertexShader: flameVert, fragmentShader: flameFrag,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      blending: blend || THREE.AdditiveBlending, fog: false,
     });
-    const m = new THREE.Mesh(geo, mat);
-    m.userData = { baseOpacity: opacity, phase: Math.random() * 6.28 };
-    flameLayers.push(m);
-    jetGroup.add(m);
-    return m;
+    const mesh = new THREE.Mesh(jetGeo, mat);
+    mesh.renderOrder = order;
+    flameMeshes.push(mesh);
+    jetGroup.add(mesh);
+    return mesh;
   }
-  flameCone(7.4, 82, 0xff2a04, 0.40, THREE.NormalBlending);      // red outer
-  flameCone(4.6, 70, 0xff7a12, 0.52, THREE.NormalBlending);      // orange
-  flameCone(2.2, 54, 0xffcf3a, 0.72, THREE.AdditiveBlending);    // yellow core
+  const bodyF = flameLayer(0.66, 1.00, 0.80, 0.0, 1, THREE.NormalBlending);    // torn tongue body
+  bodyF.material.uniforms.uHot.value = 0.55;
+  const wispF = flameLayer(1.00, 1.06, 0.34, 6.1, 3, THREE.NormalBlending);    // ragged outer wisps
+  wispF.material.uniforms.uHot.value = 0.0;
+  const coreF = flameLayer(0.26, 0.55, 0.70, 3.7, 2);                          // small hot core at the mouth
+  coreF.material.uniforms.uHot.value = 1.0;
+
   jetGroup.visible = false;
   scene.add(jetGroup);
 
@@ -96,15 +170,15 @@ export function createFireSystem(scene, camera) {
     if (!on) return;
     jetDirN.copy(dir).normalize();
     jetGroup.quaternion.setFromUnitVectors(jetDown, jetDirN);
-    jetGroup.position.copy(origin).addScaledVector(jetDirN, 1.4);
-    const len = 0.75 + power * 0.55;
-    for (const m of flameLayers) {
-      const ph = m.userData.phase;
-      const f = 0.86 + 0.14 * Math.sin(t * 22 + ph) + 0.06 * Math.sin(t * 41 + ph * 2);
-      m.scale.set((0.9 + 0.12 * Math.sin(t * 15 + ph)) * 0.30, len * f * 2.1, (0.9 + 0.12 * Math.cos(t * 17 + ph)) * 0.30);
-      m.material.opacity = m.userData.baseOpacity * (0.8 + 0.2 * f);
+    jetGroup.position.copy(origin).addScaledVector(jetDirN, 0.15);
+    const len = 4.4 + power * 0.8;
+    const qInv = jetGroup.quaternion.clone().invert();
+    for (const m of flameMeshes) {
+      m.material.uniforms.uDown.value.set(0, -1, 0).applyQuaternion(qInv).normalize();
+      m.material.uniforms.uTime.value = t;
+      m.material.uniforms.uLen.value = len * (m.material.uniforms.uPhase.value > 1 ? 0.78 : 1.0) * (0.95 + 0.05 * Math.sin(t * 17.0 + m.material.uniforms.uPhase.value));
+      m.scale.set(1, 1, 1);
     }
-    jetGroup.rotation.z += Math.sin(t * 9) * 0.004;
   }
 
   const api = {
@@ -113,9 +187,9 @@ export function createFireSystem(scene, camera) {
     light: fireLight,
     setJet,
     emitBreath(origin, dir, dt, power = 1) {
-      const n = Math.round(95 * dt * power);
+      const n = Math.round(9 * dt * power);
       for (let k = 0; k < n; k++) {
-        tmpV.copy(dir).multiplyScalar(95 + Math.random() * 45);
+        tmpV.copy(dir).multiplyScalar(22 + Math.random() * 26);
         tmpV.x += (Math.random() - 0.5) * 4.5;
         tmpV.y += (Math.random() - 0.5) * 4.5;
         tmpV.z += (Math.random() - 0.5) * 4.5;
@@ -127,10 +201,10 @@ export function createFireSystem(scene, camera) {
         };
         // yellow -> orange -> red
         const r = 1.0, g = 0.90 - t * 0.45, b = 0.48 - t * 0.40;
-        spawn(p, tmpV, 1.1 + Math.random() * 1.4, r, g, b, 0.45 + Math.random() * 0.4, 2.4, 1.0);
+        spawn(p, tmpV, 0.16 + Math.random() * 0.2, r, g, b, 0.3 + Math.random() * 0.4, 0.9, 1.1);
       }
       // smoke tail
-      const ns = Math.round(9 * dt * power);
+      const ns = Math.round(4 * dt * power);
       for (let k = 0; k < ns; k++) {
         tmpV.copy(dir).multiplyScalar(28 + Math.random() * 30);
         tmpV.y += 12 + Math.random() * 10;
