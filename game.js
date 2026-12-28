@@ -177,6 +177,8 @@ const timeScale = parseFloat(params.get('fast') || '1') || 1;
   for (let i = 1; i <= n; i++) { st.stepsDone = i; applyUpgrade(i); }
   if (params.get('inspect')) { st.running = false; st.inspect = true; }
   if (params.get('fire')) setTimeout(() => setFire(true), 900);
+  if (params.get('nocloud')) { scene.traverse((o) => { if (o.isInstancedMesh && o.count === 260) o.visible = false; }); }
+  if (params.get('nofog')) scene.fog = null;
   if (params.get('dbg')) setTimeout(() => {
     const d = dragonObjBox.obj;
     document.title = `dist=${camera.position.distanceTo(st.pos).toFixed(1)} camY=${camera.position.y.toFixed(0)} posY=${st.pos.y.toFixed(0)} dscale=${d.root.scale.x.toFixed(2)} fov=${camera.fov.toFixed(0)} W=${innerWidth}`;
@@ -280,9 +282,9 @@ function updateFire(dt, t) {
   if (!on) { fire.setJet(null, null, false); fire.update(dt); return; }
   d.mouth.getWorldPosition(mouthPos);
   const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(st.pitch, st.yaw, 0, 'YXZ'));
-  const aim = st.finale ? new THREE.Vector3(0, -0.40, -1) : new THREE.Vector3(0, -0.13, -1);
+  const aim = st.finale ? new THREE.Vector3(0, -0.72, -1) : new THREE.Vector3(0, -0.13, -1);
   const dir = aim.normalize().applyQuaternion(q);
-  const power = st.stepsDone >= 12 ? 1.9 : 0.62;
+  const power = st.stepsDone >= 12 ? 2.4 : 0.62;
   fire.emitBreath(mouthPos, dir, dt, power);
   fire.setJet(mouthPos, dir, true, st.stepsDone >= 12 ? 1.4 : 0.7, t);
   world.scareBirds(mouthPos, 340);
