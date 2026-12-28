@@ -61,8 +61,8 @@ export function createWorld(scene) {
 
   // ---------- sky ----------
   const skyUniforms = {
-    top: { value: new THREE.Color('#5d8fd6') },
-    bottom: { value: new THREE.Color('#cfe2f2') },
+    top: { value: new THREE.Color('#3f74c4') },
+    bottom: { value: new THREE.Color('#a8c8e6') },
     sunColor: { value: new THREE.Color('#fff6d8') },
     sunDir: { value: new THREE.Vector3(-0.35, 0.42, -0.84).normalize() },
     sunPower: { value: 1.0 },
@@ -94,7 +94,7 @@ export function createWorld(scene) {
   scene.add(sun);
   const hemi = new THREE.HemisphereLight(0xbcd8ff, 0x4a5a34, 1.0);
   scene.add(hemi);
-  scene.fog = new THREE.FogExp2(0xb9d3ea, 0.00016);
+  scene.fog = new THREE.FogExp2(0xb9d3ea, 0.000085);
 
   // ---------- terrain ----------
   let terrainSeg = 150;
@@ -151,8 +151,8 @@ export function createWorld(scene) {
   const cloudCount = 260;
   const cloudGeo = new THREE.PlaneGeometry(1, 1);
   const cloudMat = new THREE.MeshBasicMaterial({
-    map: puff, transparent: true, opacity: 0.5, depthWrite: false,
-    color: 0xffffff, fog: false, blending: THREE.NormalBlending,
+    map: puff, transparent: true, opacity: 0.42, depthWrite: false,
+    color: 0xdfe7f0, fog: false, blending: THREE.NormalBlending,
   });
   const clouds = new THREE.InstancedMesh(cloudGeo, cloudMat, cloudCount);
   clouds.frustumCulled = false;
@@ -327,7 +327,7 @@ export function createWorld(scene) {
 
   world.setCloudLevel = (n) => {
     cloudLevel = n;
-    cloudMat.opacity = n ? 0.78 : 0.42;
+    cloudMat.opacity = n ? 0.5 : 0.34;
     clouds.count = n ? cloudCount : 150;
     for (const c of cloudData) {
       if (n && !c.big) { c.s *= 1.45; c.p.y = Math.min(760, c.p.y + 60); c.big = true; }
@@ -335,13 +335,13 @@ export function createWorld(scene) {
   };
 
   world.setAerial = (t) => {
-    scene.fog.density = lerp(0.00016, 0.00042, t);
+    scene.fog.density = lerp(0.000085, 0.00024, t);
     scene.fog.color.set(lerp(0.0, 1.0, t) > 0.5 ? '#e2c9b6' : '#b9d3ea');
   };
 
   world.setSunset = (t) => {
-    skyUniforms.top.value.set('#5d8fd6').lerp(new THREE.Color('#4a3b73'), t);
-    skyUniforms.bottom.value.set('#cfe2f2').lerp(new THREE.Color('#ffb27a'), t);
+    skyUniforms.top.value.set('#3f74c4').lerp(new THREE.Color('#4a2f63'), t);
+    skyUniforms.bottom.value.set('#a8c8e6').lerp(new THREE.Color('#ff9a4e'), t);
     skyUniforms.sunColor.value.set('#fff6d8').lerp(new THREE.Color('#ff9b4a'), t);
     skyUniforms.sunPower.value = 1.0 + t * 0.5;
     sun.color.set('#fff2d5').lerp(new THREE.Color('#ffb069'), t);
