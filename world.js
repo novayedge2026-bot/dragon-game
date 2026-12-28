@@ -215,14 +215,14 @@ export function createWorld(scene) {
   const cable = new THREE.Group();
   let gondola;
   {
-    const steel = new THREE.MeshStandardMaterial({ color: 0x8a8f96, roughness: 0.5, metalness: 0.6 });
+    const steel = new THREE.MeshStandardMaterial({ color: 0xc2c7cc, roughness: 0.85, metalness: 0.0 });
     const ax = -260, az = -900, bx = -1050, az2 = -1500;
     const ay = Math.max(heightAt(ax, az), heightAt(bx, az2)) + 150;
     const by = ay + 40;
-    const pylonA = new THREE.Mesh(new THREE.CylinderGeometry(9, 16, 210, 6), steel);
-    pylonA.position.set(ax, ay - 60, az);
-    const pylonB = new THREE.Mesh(new THREE.CylinderGeometry(9, 16, 230, 6), steel);
-    pylonB.position.set(bx, by - 70, az2);
+    const pylonA = new THREE.Mesh(new THREE.CylinderGeometry(7, 12, 196, 6), steel);
+    pylonA.position.set(ax, ay - 58, az);
+    const pylonB = new THREE.Mesh(new THREE.CylinderGeometry(7, 12, 215, 6), steel);
+    pylonB.position.set(bx, by - 66, az2);
     cable.add(pylonA, pylonB);
     const start = new THREE.Vector3(ax, ay + 40, az);
     const end = new THREE.Vector3(bx, by + 45, az2);
