@@ -71,7 +71,7 @@ export function createDragon(opts = {}) {
   });
   const hornMat = new THREE.MeshStandardMaterial({ color: dragon ? 0x2b2a26 : 0xb08a52, roughness: 0.45 });
   const membraneMat = new THREE.MeshStandardMaterial({
-    map: redWings ? membraneTexture('#96182a', '#3a0710') : membraneTexture('#8a6238', '#3a2712'),
+    map: redWings ? membraneTexture('#6d1420', '#2a0409') : membraneTexture('#7a5a33', '#2a1c0e'),
     color: 0xffffff,
     roughness: 0.8,
     side: THREE.DoubleSide,
